@@ -9,11 +9,11 @@
     "preview": "vite preview"
   },
   "devDependencies": {
-    "typescript": "~5.8.3",
-    "vite": "^6.3.5",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.7",
     "vite-plugin-compression": "^0.5.1"
   },
   "dependencies": {
-    "monaco-editor": "^0.52.2"
+    "monaco-editor": "^0.53.0"
   }
 }
