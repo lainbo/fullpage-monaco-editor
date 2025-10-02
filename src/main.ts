@@ -116,42 +116,72 @@ window.onload = () => {
   // 4. 初始化 Monaco Editor
   const editorContainer = document.getElementById('editor-main')
   if (editorContainer) {
+    // 保存默认标题
+    const defaultTitle = document.title
+
+    // 节流函数：更新document.title
+    let titleUpdateTimer: number | null = null
+    const updateTitle = (editor: monaco.editor.IStandaloneCodeEditor) => {
+      if (titleUpdateTimer !== null) {
+        clearTimeout(titleUpdateTimer)
+      }
+      titleUpdateTimer = window.setTimeout(() => {
+        const content = editor.getValue()
+        if (content.trim()) {
+          const preview = content.substring(0, 30)
+          document.title = preview
+        } else {
+          document.title = defaultTitle
+        }
+      }, 500)
+    }
+
     if (editorType === 'diff') {
       // 创建差异编辑器
       const diffEditor = monaco.editor.createDiffEditor(editorContainer, {
         ...finalConfig,
         ...finalDiffConfig
       })
-      
+
       // 设置初始模型
       diffEditor.setModel({
         original: monaco.editor.createModel('', languageValue),
         modified: monaco.editor.createModel('', languageValue)
       })
-      
+
       // 监听配置变更
       const modifiedEditor = diffEditor.getModifiedEditor()
       modifiedEditor.onDidChangeConfiguration(() => {
         updateUrlParams(modifiedEditor, editorType, languageValue)
       })
-      
+
       // 监听语言变更
       modifiedEditor.onDidChangeModelLanguage((e) => {
         updateUrlParamsLanguage(e.newLanguage)
       })
+
+      // 监听内容变更以更新标题
+      modifiedEditor.onDidChangeModelContent(() => {
+        updateTitle(modifiedEditor)
+      })
     } else {
       // 创建普通编辑器
       const editor = monaco.editor.create(editorContainer, finalConfig)
-      
+
       // 监听配置变更
       editor.onDidChangeConfiguration(() => {
         const currentOptions = editor.getOptions()
         updateUrlParams(editor, editorType, languageValue, currentOptions)
       })
-      
+
       // 监听语言变更
       editor.onDidChangeModelLanguage((e) => {
         updateUrlParamsLanguage(e.newLanguage)
+      })
+
+      // 监听内容变更以更新标题
+      editor.onDidChangeModelContent(() => {
+        updateTitle(editor)
       })
     }
   }
