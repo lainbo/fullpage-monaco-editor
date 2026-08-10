@@ -70,4 +70,7 @@ pnpm build
 
 # 预览生产版本
 pnpm preview
+
+# 部署生产版本到 Cloudflare Pages
+pnpm deploy
 ``` 

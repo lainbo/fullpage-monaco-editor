@@ -72,4 +72,7 @@ pnpm build
 
 # Preview production build
 pnpm preview
+
+# Deploy production to Cloudflare Pages
+pnpm deploy
 ``` 
