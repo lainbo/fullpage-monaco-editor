@@ -39,7 +39,10 @@ window.onload = () => {
     editorType = 'normal' // 如果值无效，默认为普通编辑器
   }
   urlParams.delete('editorType') // 先移除，后面再添加到合适位置
-  
+
+  // 是否把编辑内容保存到 localStorage，刷新后恢复
+  const persist = urlParams.get('persist') === 'true'
+
   // 确保关键参数始终在URL中
   let needsUrlUpdate = false;
 
@@ -119,21 +122,68 @@ window.onload = () => {
     // 保存默认标题
     const defaultTitle = document.title
 
-    // 节流函数：更新document.title
-    let titleUpdateTimer: number | null = null
-    const updateTitle = (editor: monaco.editor.IStandaloneCodeEditor) => {
-      if (titleUpdateTimer !== null) {
-        clearTimeout(titleUpdateTimer)
-      }
-      titleUpdateTimer = window.setTimeout(() => {
-        const content = editor.getValue()
-        if (content.trim()) {
-          const preview = content.substring(0, 30)
-          document.title = preview
-        } else {
-          document.title = defaultTitle
+    const updateTitle = (content: string) => {
+      document.title = content.trim() ? content.substring(0, 30) : defaultTitle
+    }
+
+    const storageKey = (name: string) => `fullpage-monaco-editor:${name}`
+    const loadContent = (key: string) => (persist ? localStorage.getItem(key) ?? '' : '')
+    // 记录已经提示过超出容量的 key，内容一直超限时不会在每次停顿后重复弹窗
+    const overQuotaKeys = new Set<string>()
+    const saveContent = (key: string, content: string) => {
+      try {
+        localStorage.setItem(key, content)
+        overQuotaKeys.delete(key)
+      } catch {
+        // setItem 只会因为超出容量而失败；删掉旧内容，避免刷新后恢复出过期的版本
+        localStorage.removeItem(key)
+        if (!overQuotaKeys.has(key)) {
+          overQuotaKeys.add(key)
+          alert('内容超过浏览器本地存储的容量上限，无法保存，刷新后不会恢复。')
         }
-      }, 500)
+      }
+    }
+
+    // 内容停止变化 500ms 后才读取一次全文，大文本连续输入时不会每次按键都拷贝整篇内容
+    const onContentSettled = (
+      editor: monaco.editor.IStandaloneCodeEditor,
+      handler: (content: string) => void
+    ) => {
+      let timer: number | undefined
+      const flush = () => {
+        clearTimeout(timer)
+        timer = undefined
+        handler(editor.getValue())
+      }
+      editor.onDidChangeModelContent(() => {
+        clearTimeout(timer)
+        timer = window.setTimeout(flush, 500)
+      })
+      if (persist) {
+        // 刷新或关闭页面时，立即保存还在等待延迟的修改
+        window.addEventListener('pagehide', () => {
+          if (timer !== undefined) flush()
+        })
+      }
+    }
+
+    // 连续按两次 Esc 清空内容，清空操作可以撤销。
+    // Monaco 用 Esc 关闭提示框、查找框或取消选区时会阻止事件冒泡，这些按键不会传到 window，也就不计入
+    const clearOnDoubleEscape = (models: monaco.editor.ITextModel[]) => {
+      let lastEscapeAt = -Infinity
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || e.repeat) return
+        if (e.timeStamp - lastEscapeAt > 500) {
+          lastEscapeAt = e.timeStamp
+          return
+        }
+        lastEscapeAt = -Infinity
+        models.forEach((model) => {
+          model.pushStackElement()
+          model.pushEditOperations([], [{ range: model.getFullModelRange(), text: '' }], () => null)
+          model.pushStackElement()
+        })
+      })
     }
 
     if (editorType === 'diff') {
@@ -144,10 +194,14 @@ window.onload = () => {
       })
 
       // 设置初始模型
-      diffEditor.setModel({
-        original: monaco.editor.createModel('', languageValue),
-        modified: monaco.editor.createModel('', languageValue)
-      })
+      const originalKey = storageKey('diff-original')
+      const modifiedKey = storageKey('diff-modified')
+      const modifiedContent = loadContent(modifiedKey)
+      const originalModel = monaco.editor.createModel(loadContent(originalKey), languageValue)
+      const modifiedModel = monaco.editor.createModel(modifiedContent, languageValue)
+      diffEditor.setModel({ original: originalModel, modified: modifiedModel })
+      updateTitle(modifiedContent)
+      clearOnDoubleEscape([originalModel, modifiedModel])
 
       // 监听配置变更
       const modifiedEditor = diffEditor.getModifiedEditor()
@@ -160,13 +214,22 @@ window.onload = () => {
         updateUrlParamsLanguage(e.newLanguage)
       })
 
-      // 监听内容变更以更新标题
-      modifiedEditor.onDidChangeModelContent(() => {
-        updateTitle(modifiedEditor)
+      // 监听内容变更以更新标题和保存内容
+      onContentSettled(modifiedEditor, (content) => {
+        updateTitle(content)
+        if (persist) saveContent(modifiedKey, content)
       })
+      if (persist) {
+        onContentSettled(diffEditor.getOriginalEditor(), (content) => saveContent(originalKey, content))
+      }
     } else {
       // 创建普通编辑器
-      const editor = monaco.editor.create(editorContainer, finalConfig)
+      const key = storageKey('normal')
+      const initialContent = loadContent(key)
+      const model = monaco.editor.createModel(initialContent, languageValue)
+      const editor = monaco.editor.create(editorContainer, { ...finalConfig, model })
+      updateTitle(initialContent)
+      clearOnDoubleEscape([model])
 
       // 监听配置变更
       editor.onDidChangeConfiguration(() => {
@@ -179,9 +242,10 @@ window.onload = () => {
         updateUrlParamsLanguage(e.newLanguage)
       })
 
-      // 监听内容变更以更新标题
-      editor.onDidChangeModelContent(() => {
-        updateTitle(editor)
+      // 监听内容变更以更新标题和保存内容
+      onContentSettled(editor, (content) => {
+        updateTitle(content)
+        if (persist) saveContent(key, content)
       })
     }
   }

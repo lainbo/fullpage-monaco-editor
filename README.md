@@ -10,6 +10,7 @@ A lightweight fullscreen Monaco Editor implementation that supports configuratio
 - Fullscreen display
 - Configure editor via URL parameters
 - Support for both standard and diff editor modes
+- Press Esc twice to clear the content, which can be undone (the diff editor clears both sides)
 - Lightweight and fast
 
 ## Supported URL Parameters
@@ -24,6 +25,7 @@ The following parameters work in both editor modes:
 - `language`: Editor language ('javascript', 'typescript', 'html', etc.)
 - `wordWrap`: Word wrap mode ('on', 'off', 'wordWrapColumn', 'bounded')
 - `minimap`: Whether to show minimap ('true', 'false')
+- `persist`: Whether to save the content to the browser's localStorage and restore it after a page refresh ('true', 'false'), defaults to 'false'. The standard and diff editors are saved separately; content larger than the browser's localStorage quota (about 5 MB) is not saved and an alert is shown
 
 ### Diff Editor Specific Parameters
 

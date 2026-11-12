@@ -8,6 +8,7 @@
 - 全屏显示
 - 通过 URL 参数配置编辑器
 - 支持普通编辑器和差异编辑器两种模式
+- 连续按两次 Esc 清空编辑内容，可以撤销（差异编辑器会同时清空两侧）
 - 轻量、快速
 
 ## 支持的 URL 参数
@@ -22,6 +23,7 @@
 - `language`: 编辑器语言 (如 'javascript', 'typescript', 'html' 等)
 - `wordWrap`: 自动换行 ('on', 'off', 'wordWrapColumn', 'bounded')
 - `minimap`: 是否显示小地图 ('true', 'false')
+- `persist`: 是否把编辑内容保存到浏览器的 localStorage，刷新页面后恢复 ('true', 'false')，默认 'false'。普通编辑器和差异编辑器的内容分开保存；内容超过浏览器 localStorage 容量（约 5 MB）时会弹窗提示，并且不会保存
 
 ### 差异编辑器特有参数
 
