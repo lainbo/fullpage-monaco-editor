@@ -12,6 +12,8 @@ dist
 dist.*
 dist-ssr
 *.local
+.cloudflare/
+.wrangler/
 
 # Editor directories and files
 .vscode/*

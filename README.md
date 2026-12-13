@@ -75,6 +75,6 @@ pnpm build
 # Preview production build
 pnpm preview
 
-# Deploy production to Cloudflare Pages
+# Deploy production to Cloudflare Workers
 pnpm deploy
 ``` 

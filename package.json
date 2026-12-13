@@ -4,12 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
-    "build": "vite build",
+    "dev": "cf dev -- --host",
+    "build": "cf build",
     "preview": "vite preview",
-    "deploy": "pnpm run build && wrangler pages deploy dist --project-name fullpage-monaco-editor --branch main"
+    "deploy": "cf deploy"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
     "typescript": "~6.0.3",
     "vite": "^8.2.6",
     "vite-plugin-compression": "^0.5.1"

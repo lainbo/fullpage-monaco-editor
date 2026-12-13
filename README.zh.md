@@ -73,6 +73,6 @@ pnpm build
 # 预览生产版本
 pnpm preview
 
-# 部署生产版本到 Cloudflare Pages
+# 部署生产版本到 Cloudflare Workers
 pnpm deploy
 ``` 
