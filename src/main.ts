@@ -114,7 +114,7 @@ window.onload = () => {
 
   // 3. 合并配置 (URL 参数优先)
   const finalConfig = { ...defaultConfig, ...urlConfig }
-  const finalDiffConfig = { ...defaultDiffConfig }
+  const finalDiffConfig = { ...defaultDiffConfig, ...urlDiffConfig }
 
   // 4. 初始化 Monaco Editor
   const editorContainer = document.getElementById('editor-main')
